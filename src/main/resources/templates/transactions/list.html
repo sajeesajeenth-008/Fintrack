@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Transaction History')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Transaction History', ~{::section})}">
+    <section>
+        <div class="ft-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">All Transactions</h6>
+                <span class="text-muted small" th:text="${txPage.totalElements} + ' record(s) found'"></span>
+            </div>
+
+            <form method="get" th:action="@{/transactions}" class="row g-2 mb-4">
+                <div class="col-md-2">
+                    <input type="text" name="keyword" th:value="${keyword}" class="form-control form-control-sm" placeholder="Search...">
+                </div>
+                <div class="col-md-2">
+                    <select name="type" class="form-select form-select-sm">
+                        <option value="">All Types</option>
+                        <option value="INCOME" th:selected="${selectedType == 'INCOME'}">Income</option>
+                        <option value="EXPENSE" th:selected="${selectedType == 'EXPENSE'}">Expense</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="categoryId" class="form-select form-select-sm">
+                        <option value="">All Categories</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}"
+                                th:text="${c.name + ' (' + c.type + ')'}"
+                                th:selected="${c.id == selectedCategoryId}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="startDate" th:value="${startDate}" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="endDate" th:value="${endDate}" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-success btn-sm flex-grow-1">Filter</button>
+                    <a th:href="@{/transactions}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small">
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Payment Method</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${txPage.empty}">
+                        <td colspan="7" class="text-center text-muted py-4">No matching transactions found.</td>
+                    </tr>
+                    <tr th:each="tx : ${txPage.content}">
+                        <td th:text="${@fmt.date(tx.date, currentUser.preferredDateFormat)}"></td>
+                        <td>
+                            <span class="badge rounded-pill"
+                                  th:classappend="${tx.type == 'INCOME'} ? 'ft-badge-income' : 'ft-badge-expense'"
+                                  th:text="${tx.type}"></span>
+                        </td>
+                        <td th:text="${tx.categoryName}"></td>
+                        <td th:text="${tx.description != null && !tx.description.isEmpty() ? tx.description : '-'}"></td>
+                        <td th:text="${tx.paymentMethod}"></td>
+                        <td class="text-end fw-semibold"
+                            th:classappend="${tx.type == 'INCOME'} ? 'text-success' : 'text-danger'"
+                            th:text="${(tx.type == 'INCOME' ? '+' : '-') + @fmt.money(tx.amount, currentUser.preferredCurrency)}"></td>
+                        <td class="text-end">
+                            <a th:href="@{${tx.type == 'INCOME' ? '/income/edit/' + tx.id : '/expenses/edit/' + tx.id}}"
+                               class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a>
+                            <form th:action="@{${tx.type == 'INCOME' ? '/income/delete/' + tx.id : '/expenses/delete/' + tx.id}}"
+                                  method="post" class="d-inline" onsubmit="return confirm('Delete this transaction?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <nav th:if="${txPage.totalPages > 1}" class="mt-3">
+                <ul class="pagination pagination-sm justify-content-end mb-0">
+                    <li class="page-item" th:classappend="${txPage.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/transactions(page=${txPage.number - 1}, type=${selectedType}, categoryId=${selectedCategoryId}, startDate=${startDate}, endDate=${endDate}, keyword=${keyword})}">Previous</a>
+                    </li>
+                    <li class="page-item" th:each="p : ${#numbers.sequence(0, txPage.totalPages - 1)}"
+                        th:classappend="${p == txPage.number} ? 'active'">
+                        <a class="page-link" th:text="${p + 1}"
+                           th:href="@{/transactions(page=${p}, type=${selectedType}, categoryId=${selectedCategoryId}, startDate=${startDate}, endDate=${endDate}, keyword=${keyword})}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${txPage.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/transactions(page=${txPage.number + 1}, type=${selectedType}, categoryId=${selectedCategoryId}, startDate=${startDate}, endDate=${endDate}, keyword=${keyword})}">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Savings Goals')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Savings Goals', ~{::section})}">
+    <section>
+        <div class="row g-4">
+            <!-- Create Savings Goal -->
+            <div class="col-12 col-lg-4">
+                <div class="ft-card p-4 mb-4">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-piggy-bank text-success me-2"></i>New Savings Goal</h6>
+                    <form th:action="@{/savings/add}" th:object="${goalForm}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Goal Name</label>
+                            <input type="text" th:field="*{goalName}" class="form-control" placeholder="e.g. KTM Duke 160" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Target Amount</label>
+                            <input type="number" step="0.01" min="0.01" th:field="*{targetAmount}" class="form-control" placeholder="1000000.00" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Initial Savings</label>
+                            <input type="number" step="0.01" min="0" th:field="*{currentAmount}" class="form-control" placeholder="0.00">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Target Date</label>
+                            <input type="date" th:field="*{targetDate}" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">Create Goal</button>
+                    </form>
+                </div>
+
+                <div class="ft-card p-4">
+                    <h6 class="fw-bold mb-2">Total Savings Summary</h6>
+                    <div class="text-muted small">Saved across all goals</div>
+                    <h4 class="fw-bold text-success mt-1" th:text="${@fmt.money(totalSaved, currentUser.preferredCurrency)}"></h4>
+                    <div class="text-muted small" th:text="'Total Target: ' + ${@fmt.money(totalTarget, currentUser.preferredCurrency)}"></div>
+                </div>
+            </div>
+
+            <!-- Goals List -->
+            <div class="col-12 col-lg-8">
+                <div class="ft-card p-4 mb-4">
+                    <h6 class="fw-bold mb-3">Your Savings Goals</h6>
+                    <div th:if="${#lists.isEmpty(goals)}" class="text-center text-muted py-4 small">
+                        No savings goals yet. Create your first goal on the left!
+                    </div>
+
+                    <div th:each="g : ${goals}" class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <span class="fw-bold fs-6" th:text="${g.goalName}">Goal</span>
+                                <span class="badge ms-2"
+                                      th:classappend="${g.status.name() == 'COMPLETED'} ? 'bg-success' : 'bg-primary'"
+                                      th:text="${g.status.displayName}"></span>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <a th:href="@{/savings/edit/{id}(id=${g.id})}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a>
+                                <form th:action="@{/savings/delete/{id}(id=${g.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this savings goal?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-success" th:style="'width: ' + ${g.progressPercentage} + '%'"></div>
+                        </div>
+
+                        <div class="row small text-muted mb-3">
+                            <div class="col-6 col-md-3">Saved: <strong th:text="${@fmt.money(g.currentAmount, currentUser.preferredCurrency)}"></strong></div>
+                            <div class="col-6 col-md-3">Target: <strong th:text="${@fmt.money(g.targetAmount, currentUser.preferredCurrency)}"></strong></div>
+                            <div class="col-6 col-md-3">Remaining: <strong th:text="${@fmt.money(g.remainingAmount, currentUser.preferredCurrency)}"></strong></div>
+                            <div class="col-6 col-md-3">Progress: <strong th:text="${#numbers.formatDecimal(g.progressPercentage, 1, 1)} + '%'"></strong></div>
+                        </div>
+
+                        <div class="small text-muted mb-3">
+                            <i class="bi bi-calendar-event me-1"></i> Target Date:
+                            <strong th:text="${@fmt.date(g.targetDate, currentUser.preferredDateFormat)}"></strong>
+                            &nbsp;|&nbsp; Suggested Monthly:
+                            <strong class="text-success" th:text="${@fmt.money(g.suggestedMonthlySavings, currentUser.preferredCurrency)}"></strong>
+                        </div>
+
+                        <!-- Deposit / Withdraw Forms -->
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <form th:action="@{/savings/{id}/deposit(id=${g.id})}" method="post" class="input-group input-group-sm">
+                                    <input type="number" step="0.01" min="0.01" name="amount" class="form-control" placeholder="Deposit amount" required>
+                                    <button type="submit" class="btn btn-success">+ Add</button>
+                                </form>
+                            </div>
+                            <div class="col-md-6">
+                                <form th:action="@{/savings/{id}/withdraw(id=${g.id})}" method="post" class="input-group input-group-sm">
+                                    <input type="number" step="0.01" min="0.01" name="amount" class="form-control" placeholder="Withdraw amount" required>
+                                    <button type="submit" class="btn btn-outline-danger">- Withdraw</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Savings Transactions History -->
+                <div class="ft-card p-4">
+                    <h6 class="fw-bold mb-3">Recent Savings Transactions</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle small mb-0">
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Goal</th>
+                                <th>Type</th>
+                                <th>Note</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(transactions)}">
+                                <td colspan="5" class="text-center text-muted py-3">No savings transactions yet.</td>
+                            </tr>
+                            <tr th:each="tx : ${transactions}">
+                                <td th:text="${@fmt.date(tx.transactionDate, currentUser.preferredDateFormat)}"></td>
+                                <td th:text="${tx.savingsGoal.goalName}"></td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${tx.transactionType.name() == 'DEPOSIT'} ? 'bg-success' : 'bg-warning text-dark'"
+                                          th:text="${tx.transactionType.displayName}"></span>
+                                </td>
+                                <td th:text="${tx.note}"></td>
+                                <td class="text-end fw-semibold" th:text="${@fmt.money(tx.amount, currentUser.preferredCurrency)}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

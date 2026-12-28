@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Budget Management')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Budget Management', ~{::section})}">
+    <section>
+        <!-- Summary Strip -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="ft-card p-3">
+                    <div class="text-muted small">Total Budget (<span th:text="${selectedMonthName + ' ' + selectedYear}"></span>)</div>
+                    <h4 class="fw-bold mb-0 mt-1" th:text="${@fmt.money(totalBudget, currentUser.preferredCurrency)}"></h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="ft-card p-3">
+                    <div class="text-muted small">Amount Spent</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-danger" th:text="${@fmt.money(totalSpent, currentUser.preferredCurrency)}"></h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="ft-card p-3">
+                    <div class="text-muted small">Remaining Budget</div>
+                    <h4 class="fw-bold mb-0 mt-1"
+                        th:classappend="${totalRemaining.signum() < 0} ? 'text-danger' : 'text-success'"
+                        th:text="${@fmt.money(totalRemaining, currentUser.preferredCurrency)}"></h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Create Budget -->
+            <div class="col-12 col-lg-4">
+                <div class="ft-card p-4">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart text-success me-2"></i>Create Monthly Budget</h6>
+                    <form th:action="@{/budgets/add}" th:object="${budgetForm}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Expense Category</label>
+                            <select th:field="*{categoryId}" class="form-select" required>
+                                <option value="">Select category...</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Monthly Limit</label>
+                            <input type="number" step="0.01" min="0" th:field="*{amount}" class="form-control" placeholder="15000.00" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label class="form-label small fw-medium">Month</label>
+                                <select th:field="*{budgetMonth}" class="form-select">
+                                    <option th:each="m : ${#numbers.sequence(1, 12)}"
+                                            th:value="${m}" th:text="${T(java.time.Month).of(m).name()}"></option>
+                                </select>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small fw-medium">Year</label>
+                                <input type="number" th:field="*{budgetYear}" class="form-control" min="2000" max="2100">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">Save Budget</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Budget Progress List -->
+            <div class="col-12 col-lg-8">
+                <div class="ft-card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h6 class="fw-bold mb-0">Category Budgets</h6>
+                        <form method="get" th:action="@{/budgets}" class="d-flex gap-2">
+                            <select name="month" class="form-select form-select-sm">
+                                <option th:each="m : ${#numbers.sequence(1, 12)}"
+                                        th:value="${m}" th:text="${T(java.time.Month).of(m).name()}"
+                                        th:selected="${m == selectedMonth}"></option>
+                            </select>
+                            <input type="number" name="year" class="form-control form-control-sm" style="width: 85px;" th:value="${selectedYear}">
+                            <button type="submit" class="btn btn-outline-success btn-sm">View</button>
+                        </form>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(budgets)}" class="text-center text-muted py-4 small">
+                        No budgets configured for <span th:text="${selectedMonthName + ' ' + selectedYear}"></span>.
+                    </div>
+
+                    <div th:each="b : ${budgets}" class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <span class="fw-bold" th:text="${b.categoryName}">Food</span>
+                                <span class="badge ms-2"
+                                      th:classappend="${b.statusLevel == 'OVER' || b.statusLevel == 'LIMIT'} ? 'bg-danger' : (${b.statusLevel == 'WARNING'} ? 'bg-warning text-dark' : (${b.statusLevel == 'INFO'} ? 'bg-info text-dark' : 'bg-success'))"
+                                      th:text="${#numbers.formatDecimal(b.usagePercentage, 1, 1)} + '% used'"></span>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <a th:href="@{/budgets/edit/{id}(id=${b.id})}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a>
+                                <form th:action="@{/budgets/delete/{id}(id=${b.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this budget?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar"
+                                 th:classappend="${b.usagePercentage > 100} ? 'bg-danger' : (${b.usagePercentage >= 80} ? 'bg-warning' : 'bg-success')"
+                                 th:style="'width: ' + ${b.usagePercentage > 100 ? 100 : b.usagePercentage} + '%'"></div>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted">
+                            <span>Spent: <strong th:text="${@fmt.money(b.spentAmount, currentUser.preferredCurrency)}"></strong></span>
+                            <span>Limit: <strong th:text="${@fmt.money(b.budgetAmount, currentUser.preferredCurrency)}"></strong></span>
+                            <span>Remaining: <strong th:text="${@fmt.money(b.remainingAmount, currentUser.preferredCurrency)}"></strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

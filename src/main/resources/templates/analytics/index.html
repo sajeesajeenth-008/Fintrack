@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analytics & Reports')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Analytics & Reports', ~{::section})}">
+    <section>
+        <!-- Date Range Filter + PDF Export -->
+        <div class="ft-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <form method="get" th:action="@{/analytics}" class="row g-2 align-items-end">
+                    <div class="col-auto">
+                        <label class="form-label small fw-medium mb-1">Start Date</label>
+                        <input type="date" name="startDate" th:value="${startDate}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label small fw-medium mb-1">End Date</label>
+                        <input type="date" name="endDate" th:value="${endDate}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-success btn-sm">Apply Range</button>
+                    </div>
+                </form>
+
+                <a th:href="@{/analytics/report/pdf(startDate=${startDate}, endDate=${endDate})}"
+                   class="btn btn-outline-success btn-sm fw-semibold">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
+                </a>
+            </div>
+        </div>
+
+        <!-- Period Summary -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="ft-card p-3">
+                    <div class="text-muted small">Period Income</div>
+                    <h4 class="fw-bold text-success mb-0 mt-1" th:text="${@fmt.money(rangeIncome, currentUser.preferredCurrency)}"></h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="ft-card p-3">
+                    <div class="text-muted small">Period Expenses</div>
+                    <h4 class="fw-bold text-danger mb-0 mt-1" th:text="${@fmt.money(rangeExpenses, currentUser.preferredCurrency)}"></h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="ft-card p-3">
+                    <div class="text-muted small">Net Cash Flow</div>
+                    <h4 class="fw-bold mb-0 mt-1"
+                        th:classappend="${netCashFlow.signum() < 0} ? 'text-danger' : 'text-success'"
+                        th:text="${@fmt.money(netCashFlow, currentUser.preferredCurrency)}"></h4>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 Chart.js Charts -->
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <div class="ft-card p-4 h-100">
+                    <h6 class="fw-bold mb-3">Income vs Expense (Last 6 Months)</h6>
+                    <canvas id="incomeExpenseChart" height="220"></canvas>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="ft-card p-4 h-100">
+                    <h6 class="fw-bold mb-3">Expense Distribution</h6>
+                    <div th:if="${#lists.isEmpty(categoryLabels)}" class="text-center text-muted py-5 small">
+                        No expenses in selected range.
+                    </div>
+                    <canvas th:if="${!#lists.isEmpty(categoryLabels)}" id="expenseDistChart" height="220"></canvas>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="ft-card p-4 h-100">
+                    <h6 class="fw-bold mb-3">Monthly Spending Trend</h6>
+                    <canvas id="spendingTrendChart" height="220"></canvas>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="ft-card p-4 h-100">
+                    <h6 class="fw-bold mb-3">Savings Growth Overview</h6>
+                    <canvas id="savingsGrowthChart" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <script th:inline="javascript">
+            const monthLabels = /*[[${monthLabels}]]*/ [];
+            const incomeSeries = /*[[${monthlyIncomeSeries}]]*/ [];
+            const expenseSeries = /*[[${monthlyExpenseSeries}]]*/ [];
+            const savingsSeries = /*[[${savingsGrowthSeries}]]*/ [];
+            const catLabels = /*[[${categoryLabels}]]*/ [];
+            const catValues = /*[[${categoryValues}]]*/ [];
+
+            new Chart(document.getElementById('incomeExpenseChart'), {
+                type: 'bar',
+                data: {
+                    labels: monthLabels,
+                    datasets: [
+                        { label: 'Income', data: incomeSeries, backgroundColor: '#198754', borderRadius: 6 },
+                        { label: 'Expenses', data: expenseSeries, backgroundColor: '#dc3545', borderRadius: 6 }
+                    ]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            const distEl = document.getElementById('expenseDistChart');
+            if (distEl && catLabels.length > 0) {
+                new Chart(distEl, {
+                    type: 'doughnut',
+                    data: {
+                        labels: catLabels,
+                        datasets: [{
+                            data: catValues,
+                            backgroundColor: ['#0f3d2e', '#198754', '#20c997', '#0dcaf0', '#ffc107', '#fd7e14', '#dc3545', '#6f42c1']
+                        }]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+                });
+            }
+
+            new Chart(document.getElementById('spendingTrendChart'), {
+                type: 'line',
+                data: {
+                    labels: monthLabels,
+                    datasets: [{
+                        label: 'Monthly Spending',
+                        data: expenseSeries,
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            new Chart(document.getElementById('savingsGrowthChart'), {
+                type: 'line',
+                data: {
+                    labels: monthLabels,
+                    datasets: [{
+                        label: 'Cumulative Goal Savings',
+                        data: savingsSeries,
+                        borderColor: '#0f3d2e',
+                        backgroundColor: 'rgba(25, 135, 84, 0.15)',
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        </script>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

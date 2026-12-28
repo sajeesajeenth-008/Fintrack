@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Profile & Settings')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Profile & Settings', ~{::section})}">
+    <section>
+        <div class="row g-4">
+            <!-- Profile & Preferences -->
+            <div class="col-12 col-lg-7">
+                <div class="ft-card p-4">
+                    <h6 class="fw-bold mb-3">Profile &amp; Application Preferences</h6>
+                    <form th:action="@{/settings/profile}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Full Name</label>
+                            <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Email Address</label>
+                            <input type="email" class="form-control" th:value="${user.email}" disabled>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-medium">Preferred Currency</label>
+                                <select name="preferredCurrency" class="form-select">
+                                    <option value="LKR" th:selected="${user.preferredCurrency == 'LKR'}">LKR (Rs.)</option>
+                                    <option value="USD" th:selected="${user.preferredCurrency == 'USD'}">USD ($)</option>
+                                    <option value="EUR" th:selected="${user.preferredCurrency == 'EUR'}">EUR (€)</option>
+                                    <option value="GBP" th:selected="${user.preferredCurrency == 'GBP'}">GBP (£)</option>
+                                    <option value="INR" th:selected="${user.preferredCurrency == 'INR'}">INR (₹)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-medium">Date Format</label>
+                                <select name="preferredDateFormat" class="form-select">
+                                    <option value="yyyy-MM-dd" th:selected="${user.preferredDateFormat == 'yyyy-MM-dd'}">YYYY-MM-DD</option>
+                                    <option value="dd/MM/yyyy" th:selected="${user.preferredDateFormat == 'dd/MM/yyyy'}">DD/MM/YYYY</option>
+                                    <option value="MM/dd/yyyy" th:selected="${user.preferredDateFormat == 'MM/dd/yyyy'}">MM/DD/YYYY</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-medium">Theme</label>
+                                <select name="theme" class="form-select">
+                                    <option value="light" th:selected="${user.theme == 'light'}">Light</option>
+                                    <option value="dark" th:selected="${user.theme == 'dark'}">Dark</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-2">
+                            <input type="checkbox" name="budgetAlertsEnabled" value="true" class="form-check-input" id="budgetAlerts"
+                                   th:checked="${user.budgetAlertsEnabled}">
+                            <label class="form-check-label small" for="budgetAlerts">Enable budget threshold alerts</label>
+                        </div>
+                        <div class="form-check mb-4">
+                            <input type="checkbox" name="goalAlertsEnabled" value="true" class="form-check-input" id="goalAlerts"
+                                   th:checked="${user.goalAlertsEnabled}">
+                            <label class="form-check-label small" for="goalAlerts">Enable savings goal achievement alerts</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-success">Save Preferences</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Password & Danger Zone -->
+            <div class="col-12 col-lg-5">
+                <div class="ft-card p-4 mb-4">
+                    <h6 class="fw-bold mb-3">Change Password</h6>
+                    <form th:action="@{/settings/password}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Current Password</label>
+                            <input type="password" name="currentPassword" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">New Password</label>
+                            <input type="password" name="newPassword" class="form-control" minlength="8" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Confirm New Password</label>
+                            <input type="password" name="confirmPassword" class="form-control" minlength="8" required>
+                        </div>
+                        <button type="submit" class="btn btn-outline-success w-100">Update Password</button>
+                    </form>
+                </div>
+
+                <div class="ft-card p-4 border-danger border-opacity-50">
+                    <h6 class="fw-bold text-danger mb-2">Danger Zone</h6>
+                    <p class="small text-muted mb-3">Permanently delete your account and all financial records.</p>
+                    <form th:action="@{/settings/delete-account}" method="post"
+                          onsubmit="return confirm('Are you sure? This will permanently delete your account and all financial data!');">
+                        <button type="submit" class="btn btn-danger w-100">Delete My Account</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('AI Financial Assistant')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('AI Financial Assistant', ~{::section})}">
+    <section>
+        <div class="row g-4">
+            <div class="col-12 col-lg-7">
+                <div class="ft-card p-4 h-100">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-stars text-success me-2"></i>Personalized Financial Insights</h6>
+                    <p class="text-muted small mb-3">
+                        Based on your actual income, expenses, and budgets this month. (Read-only advisor: never modifies your records.)
+                    </p>
+                    <div th:each="insight : ${insights}" class="alert alert-light border-start border-success border-4 mb-2 small">
+                        <i class="bi bi-lightbulb text-success me-2"></i>
+                        <span th:text="${insight}"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <div class="ft-card p-4 h-100">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-chat-dots text-success me-2"></i>Ask FinTrack Assistant</h6>
+                    <form th:action="@{/assistant/ask}" method="post" class="mb-3">
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Your Question</label>
+                            <input type="text" name="question" th:value="${question}" class="form-control"
+                                   placeholder="e.g. How much should I save? or What is my top expense?" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Analyze &amp; Answer</button>
+                    </form>
+
+                    <div th:if="${answer}" class="p-3 rounded-3 bg-success bg-opacity-10 border border-success border-opacity-25 small">
+                        <strong class="d-block mb-1 text-success">FinTrack Assistant:</strong>
+                        <span th:text="${answer}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

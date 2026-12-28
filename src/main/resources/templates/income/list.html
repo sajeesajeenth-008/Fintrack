@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Income Management')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell('Income Management', ~{::section})}">
+    <section>
+        <div class="row g-4">
+            <!-- Add Income Card -->
+            <div class="col-12 col-lg-4">
+                <div class="ft-card p-4">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle text-success me-2"></i>Add Income</h6>
+                    <form th:action="@{/income/add}" th:object="${incomeForm}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Amount</label>
+                            <input type="number" step="0.01" min="0.01" th:field="*{amount}" class="form-control" placeholder="0.00" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Category</label>
+                            <select th:field="*{categoryId}" class="form-select" required>
+                                <option value="">Select category...</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Date</label>
+                            <input type="date" th:field="*{incomeDate}" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Description</label>
+                            <input type="text" th:field="*{description}" class="form-control" placeholder="Optional note">
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">Save Income</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Income History -->
+            <div class="col-12 col-lg-8">
+                <div class="ft-card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h6 class="fw-bold mb-0">Income History</h6>
+                        <span class="badge bg-success bg-opacity-10 text-success fs-6 px-3 py-2">
+                            Total: <span th:text="${@fmt.money(totalFilteredIncome, currentUser.preferredCurrency)}"></span>
+                        </span>
+                    </div>
+
+                    <!-- Filters -->
+                    <form method="get" th:action="@{/income}" class="row g-2 mb-3">
+                        <div class="col-md-3">
+                            <input type="date" name="startDate" th:value="${startDate}" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" name="endDate" th:value="${endDate}" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-3">
+                            <select name="categoryId" class="form-select form-select-sm">
+                                <option value="">All Categories</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                                        th:selected="${c.id == selectedCategoryId}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-success btn-sm flex-grow-1">Filter</button>
+                            <a th:href="@{/income}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th class="text-end">Amount</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(incomes)}">
+                                <td colspan="5" class="text-center text-muted py-4">No income records found.</td>
+                            </tr>
+                            <tr th:each="inc : ${incomes}">
+                                <td th:text="${@fmt.date(inc.incomeDate, currentUser.preferredDateFormat)}"></td>
+                                <td><span class="badge ft-badge-income" th:text="${inc.category.name}"></span></td>
+                                <td th:text="${inc.description != null && !inc.description.isEmpty() ? inc.description : '-'}"></td>
+                                <td class="text-end fw-semibold text-success"
+                                    th:text="${@fmt.money(inc.amount, currentUser.preferredCurrency)}"></td>
+                                <td class="text-end">
+                                    <a th:href="@{/income/edit/{id}(id=${inc.id})}" class="btn btn-outline-secondary btn-sm">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form th:action="@{/income/delete/{id}(id=${inc.id})}" method="post" class="d-inline"
+                                          onsubmit="return confirm('Delete this income record?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
